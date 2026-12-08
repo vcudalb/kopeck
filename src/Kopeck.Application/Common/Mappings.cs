@@ -61,6 +61,12 @@ public static class Mappings
             _ => EntryAction.Deleted,
         }, Utc(c.At), c.ByName, c.Changes.Select(f => new FieldChangeDto(f.Field, f.Old, f.New)).ToList());
 
+    public static CategoryChangeDto ToCategoryChangeDto(this Kopeck.Domain.History.EntryChange c, DateOnly? date, decimal? amount, string? note)
+    {
+        var d = c.ToDto();
+        return new CategoryChangeDto(c.EntryId, d.Action, d.At, d.By, d.Changes, date, amount, note);
+    }
+
     /// <summary>SQLite gives times back without a kind; they are stored as UTC.</summary>
     public static DateTime Utc(DateTime t) => DateTime.SpecifyKind(t, DateTimeKind.Utc);
 

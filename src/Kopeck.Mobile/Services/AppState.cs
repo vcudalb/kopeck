@@ -13,11 +13,21 @@ public sealed class AppState(TimeProvider clock)
     /// <summary>The pot shown on the pot screen (set by the Savings tab before navigating).</summary>
     public SavingsPotDto? Pot { get; set; }
 
-    /// <summary>Set by the Overview's "+" on a category: the Expenses tab opens a new expense in it, then clears this.</summary>
+    /// <summary>
+    /// Set by the Overview's "+" buttons: the Expenses tab opens a new expense, in QuickAddCategoryId when that is set
+    /// (the "+" on a category row), then clears both.
+    /// </summary>
+    public bool QuickAddExpense { get; set; }
     public Guid? QuickAddCategoryId { get; set; }
+
+    /// <summary>Set before opening Stats to start on the year instead of the month; the Stats screen clears it.</summary>
+    public bool OpenStatsOnYear { get; set; }
 
     /// <summary>The expense whose history the history screen shows (set by the Expenses tab before navigating).</summary>
     public ExpenseDto? HistoryExpense { get; set; }
+
+    /// <summary>The category whose history the category history screen shows (set by the Overview before navigating).</summary>
+    public (Guid Id, string Name)? HistoryCategory { get; set; }
 
     public bool CanEdit => Budget is { Role: >= BudgetRole.Editor };
     public bool IsOwner => Budget is { Role: BudgetRole.Owner };
@@ -43,7 +53,8 @@ public sealed class AppState(TimeProvider clock)
     /// <summary>Today, for entries that are not tied to the month on screen (savings).</summary>
     public DateTime Today => clock.GetLocalNow().Date;
 
-    public void Reset() => (Budget, PendingEmail, Pot, QuickAddCategoryId, HistoryExpense) = (null, "", null, null, null);
+    public void Reset() => (Budget, PendingEmail, Pot, QuickAddExpense, QuickAddCategoryId, OpenStatsOnYear, HistoryExpense, HistoryCategory) =
+        (null, "", null, false, null, false, null, null);
 
     private static DateOnly FirstOfMonth(DateOnly d) => new(d.Year, d.Month, 1);
 }

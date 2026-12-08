@@ -11,4 +11,7 @@ public interface ICategoriesApi
     Task SetStarredAsync(Guid budgetId, Guid categoryId, bool starred, CancellationToken ct);
 
     Task DeleteAsync(Guid budgetId, Guid categoryId, CancellationToken ct);
+
+    /// <summary>What happened to the category's expenses, newest first.</summary>
+    Task<List<CategoryChangeDto>> HistoryAsync(Guid budgetId, Guid categoryId, CancellationToken ct);
 }

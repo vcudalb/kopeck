@@ -198,9 +198,19 @@ namespace Kopeck.Infrastructure.Persistence.Migrations
                     b.Property<int>("Kind")
                         .HasColumnType("INTEGER");
 
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("PreviousParentId")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
+                    b.HasIndex("BudgetId", "PreviousParentId");
+
                     b.HasIndex("BudgetId", "EntryId", "At");
+
+                    b.HasIndex("BudgetId", "ParentId", "At");
 
                     b.ToTable("EntryChanges");
                 });

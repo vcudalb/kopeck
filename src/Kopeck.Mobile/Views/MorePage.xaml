@@ -45,9 +45,9 @@
                     </Grid>
                     <BoxView Style="{StaticResource Separator}" Margin="52,0,0,0" />
                     <Grid Style="{StaticResource MenuRow}">
-                        <Grid.GestureRecognizers><TapGestureRecognizer Command="{Binding OpenYearCommand}" /></Grid.GestureRecognizers>
+                        <Grid.GestureRecognizers><TapGestureRecognizer Command="{Binding OpenStatsCommand}" /></Grid.GestureRecognizers>
                         <Image Source="ic_chart.png" WidthRequest="22" HeightRequest="22" />
-                        <Label Grid.Column="1" Text="Year overview" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="Stats" VerticalOptions="Center" />
                         <Image Grid.Column="2" Source="row_chevron.png" WidthRequest="20" HeightRequest="20" />
                     </Grid>
                     <BoxView Style="{StaticResource Separator}" Margin="52,0,0,0" />

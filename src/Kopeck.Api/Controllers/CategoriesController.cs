@@ -1,5 +1,6 @@
 using Kopeck.Api.Filters;
 using Kopeck.Application.Categories;
+using Kopeck.Application.Expenses;
 using Kopeck.Contracts;
 using Kopeck.Domain.Budgets;
 using Microsoft.AspNetCore.Authorization;
@@ -10,7 +11,7 @@ namespace Kopeck.Api.Controllers;
 [Authorize]
 [Route("api/budgets/{budgetId:guid}/categories")]
 [BudgetAccess]
-public sealed class CategoriesController(ICategoryService categories) : ApiControllerBase
+public sealed class CategoriesController(ICategoryService categories, IExpenseService expenses) : ApiControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> List(Guid budgetId, CancellationToken ct) => Ok(await categories.ListAsync(budgetId, ct));
@@ -26,6 +27,11 @@ public sealed class CategoriesController(ICategoryService categories) : ApiContr
     [ServiceFilter(typeof(RequestValidationFilter<CategoryRequest>))]
     public async Task<IActionResult> Update(Guid budgetId, Guid categoryId, CategoryRequest request, CancellationToken ct) =>
         FromResult(await categories.UpdateAsync(budgetId, categoryId, request, ct));
+
+    /// <summary>What happened to this category's expenses, newest first. Viewers can read it.</summary>
+    [HttpGet("{categoryId:guid}/history")]
+    public async Task<IActionResult> History(Guid budgetId, Guid categoryId, CancellationToken ct) =>
+        FromResult(await expenses.CategoryHistoryAsync(budgetId, categoryId, ct));
 
     // Stars are personal, so viewers can star too.
     [HttpPut("{categoryId:guid}/star")]

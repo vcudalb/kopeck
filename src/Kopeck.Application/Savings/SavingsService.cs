@@ -97,7 +97,7 @@ public sealed class SavingsService(IKopeckDbContext db, EntryAudit audit) : ISav
         }
 
         db.SavingsEntries.Add(entry);
-        audit.Created(entry, budgetId, EntryKind.SavingsEntry, entry.Id, Values(entry, pot.Name));
+        audit.Created(entry, budgetId, EntryKind.SavingsEntry, entry.Id, pot.Id, Values(entry, pot.Name));
         await db.SaveChangesAsync(ct);
         return entry.ToDto();
     }
@@ -112,7 +112,7 @@ public sealed class SavingsService(IKopeckDbContext db, EntryAudit audit) : ISav
             return Error.Conflict("Money was already taken out of this deposit. Delete the withdrawal first.");
 
         var potName = await db.SavingsPots.Where(p => p.Id == potId).Select(p => p.Name).FirstAsync(ct);
-        audit.Deleted(budgetId, EntryKind.SavingsEntry, entry.Id, Values(entry, potName));
+        audit.Deleted(budgetId, EntryKind.SavingsEntry, entry.Id, potId, Values(entry, potName));
         db.SavingsEntries.Remove(entry);
         await db.SaveChangesAsync(ct);
         return Result.Success;

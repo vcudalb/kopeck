@@ -51,12 +51,12 @@ never converted) and the "weekly planning" split of Home into W1–W5.
 | Account | Register with email, verify with a 6-digit emailed code, sign in, resend the code, forgot / reset password |
 | Budgets | Create budgets (name + default currency picked from a list), open one, delete it (owner), leave a shared one |
 | Categories | Add, rename, delete (refused while expenses use it). Names are unique per budget, case-insensitive. **Star** the ones you use most: they come first in the category list, the expense picker, the Overview and the plan. Stars are personal, so in a shared budget each member has their own |
-| Expenses | Add, **edit** (swipe → Edit) and delete; each expense belongs to a category and a date. The edit sheet shows who added and last changed it, and **History** lists every action: who, when, and each value before → after (kept even after a delete) |
+| Expenses | Add, **edit** (swipe → Edit) and delete; each expense belongs to a category and a date. The edit sheet shows who added and last changed it, and **History** lists every action: who, when, and each value before → after (kept even after a delete). Tapping a category on the Overview opens its **history**: every expense added, edited, moved in or out, or deleted, newest first, with who, when, how much and what changed |
 | Income | Any number of named revenue streams, each in its own currency (the budget's by default); dated income entries per stream |
 | Savings | Pots with a name, currency (the budget's by default) and optional target; add or take out money, see balance, progress and history |
 | Plan | Planned amount per category per month, saved **all-or-nothing**; copy missing amounts from the previous month |
-| Dashboard | Per category: Planned, Spent, Left / Over by, % used, status colour, and a **+** that opens a new expense in that category for the month on screen (editors). Totals: income, planned, spent, saved, overspend, left (income − spent − saved), with other currencies listed separately |
-| Charts | Overview: "Where it went" split bar of this month's spending by category. **Year** screen: income vs spent per month, or one category's spent vs planned; tap a month for its numbers; every category's share of the year. Budget currency only |
+| Dashboard | Per category: Planned, Spent, Left / Over by, % used, status colour, and a **+** that opens a new expense in that category for the month on screen (editors); a floating **+** opens a new expense in any category. Top card: what is left (income − spent − saved) with the sum spelled out, then income, planned, spent and saved in bordered tiles, each with a short explanation (streams, categories planned, % of plan spent, % of income saved). Other currencies are listed separately |
+| Stats | A **Stats** link card on the Overview (and Stats under More) opens the **Stats** page. Stats switches between **Month** and **Year** and steps with the arrows. Month: the split bar and a table of Category, Planned, Current (spent so far) and % of plan used, with a total line. Year: income vs spent per month, or one category's spent vs planned; tap a month for its numbers; every category's share of the year. Budget currency only |
 | Sharing | Owner invites by email as Viewer (read-only) or Editor (can change data); works for people who register later |
 
 ### Sharing model
@@ -247,6 +247,7 @@ Months are passed as a date (`2026-10-01`); any day in the month works.
 | GET / POST | `/budgets/{id}/categories` | Viewer / Editor | |
 | PUT / DELETE | `/budgets/{id}/categories/{categoryId}` | Editor | delete → 409 while expenses use it |
 | PUT / DELETE | `/budgets/{id}/categories/{categoryId}/star` | Viewer | star / unstar for the caller only; lists, plans and the summary put starred first |
+| GET | `/budgets/{id}/categories/{categoryId}/history` | Viewer | what happened to the category's expenses (adds, edits, moves in or out, deletes), newest first, at most 200 |
 | GET | `/budgets/{id}/expenses?month=&categoryId=` | Viewer | |
 | POST | `/budgets/{id}/expenses` | Editor | |
 | PUT / DELETE | `/budgets/{id}/expenses/{expenseId}` | Editor | |

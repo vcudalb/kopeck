@@ -13,4 +13,6 @@ public sealed class CategoriesApi(IApiClient api) : ICategoriesApi
         ? api.PutAsync($"{Routes.Budget(budgetId)}/categories/{categoryId}/star", null, ct)
         : api.DeleteAsync($"{Routes.Budget(budgetId)}/categories/{categoryId}/star", ct);
     public Task DeleteAsync(Guid budgetId, Guid categoryId, CancellationToken ct) => api.DeleteAsync($"{Routes.Budget(budgetId)}/categories/{categoryId}", ct);
+    public Task<List<CategoryChangeDto>> HistoryAsync(Guid budgetId, Guid categoryId, CancellationToken ct) =>
+        api.GetAsync<List<CategoryChangeDto>>($"{Routes.Budget(budgetId)}/categories/{categoryId}/history", ct);
 }

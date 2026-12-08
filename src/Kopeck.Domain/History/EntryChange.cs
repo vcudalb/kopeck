@@ -10,11 +10,14 @@ public sealed class EntryChange : IBudgetOwned
 {
     private EntryChange() { }   // EF Core
 
-    public EntryChange(Guid budgetId, EntryKind kind, Guid entryId, EntryAction action, Actor by, DateTime utcNow, IReadOnlyList<FieldChange> changes)
+    public EntryChange(Guid budgetId, EntryKind kind, Guid entryId, Guid? parentId, Guid? previousParentId, EntryAction action, Actor by,
+        DateTime utcNow, IReadOnlyList<FieldChange> changes)
     {
         BudgetId = budgetId;
         Kind = kind;
         EntryId = entryId;
+        ParentId = parentId;
+        PreviousParentId = previousParentId;
         Action = action;
         ByUserId = by.UserId;
         ByName = by.Name;
@@ -26,6 +29,13 @@ public sealed class EntryChange : IBudgetOwned
     public Guid BudgetId { get; private set; }
     public EntryKind Kind { get; private set; }
     public Guid EntryId { get; private set; }
+
+    /// <summary>The category, income stream or savings pot the entry belonged to after this action (before it, for a delete).</summary>
+    public Guid? ParentId { get; private set; }
+
+    /// <summary>Set only when this action moved the entry: where it was before. The move shows in both groups' history.</summary>
+    public Guid? PreviousParentId { get; private set; }
+
     public EntryAction Action { get; private set; }
     public DateTime At { get; private set; }
     public Guid ByUserId { get; private set; }

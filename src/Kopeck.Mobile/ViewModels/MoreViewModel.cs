@@ -32,7 +32,13 @@ public partial class MoreViewModel(
     }
 
     [RelayCommand] private Task OpenPlanAsync() => nav.GoToAsync("plan");
-    [RelayCommand] private Task OpenYearAsync() => nav.GoToAsync("year");
+    /// <summary>Stats opened from the menu start on the year (the Overview opens them on the month).</summary>
+    [RelayCommand]
+    private Task OpenStatsAsync()
+    {
+        State.OpenStatsOnYear = true;
+        return nav.GoToAsync("stats");
+    }
     [RelayCommand] private Task OpenCategoriesAsync() => nav.GoToAsync("categories");
     [RelayCommand] private Task OpenShareAsync() => nav.GoToAsync("share");
     [RelayCommand] private Task SwitchBudgetAsync() => nav.GoToAsync("//budgets");

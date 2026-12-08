@@ -26,7 +26,7 @@ Status key: ✅ implemented and covered by automated tests · 🟡 implemented, 
 | Expense list (Amount, Category) | Expenses screen |
 | Details sheet: Salaries and Other income by month | Income screen with multiple streams |
 | MDL/EUR savings sheet | Savings tab: pots with their own currency, target and history |
-| (new) charts | Overview spending split; Year screen with monthly bars and per-category totals |
+| (new) stats | Overview spending split; Stats page with a month view (planned vs current per category) and a year view (monthly bars and per-category totals) |
 | Duplicating last month's sheet | "Copy missing amounts from previous month" on the Plan screen |
 | Sharing the file | Share dashboard |
 

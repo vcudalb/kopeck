@@ -3,7 +3,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Kopeck.Contracts;
 using Kopeck.Mobile.Services;
-using Kopeck.Mobile.Views.Charts;
 using Microsoft.Extensions.Logging;
 
 namespace Kopeck.Mobile.ViewModels;
@@ -27,28 +26,37 @@ public partial class DashboardViewModel(IBudgetsApi budgets, AppState state, INa
     [ObservableProperty] private string _plannedText = "";
     [ObservableProperty] private string _spentText = "";
     [ObservableProperty] private string _savedText = "";
-    [ObservableProperty] private string _overText = "";
-    [ObservableProperty] private bool _hasOverspend;
+    [ObservableProperty] private string _netFormulaText = "";
+    [ObservableProperty] private string _incomeHint = "";
+    [ObservableProperty] private string _plannedHint = "";
+    [ObservableProperty] private string _spentHint = "";
+    [ObservableProperty] private string _savedHint = "";
     [ObservableProperty] private bool _hasRows;
     [ObservableProperty] private bool _hasStreams;
     [ObservableProperty] private bool _hasSavings;
     [ObservableProperty] private string _sharedText = "";
 
-    // "Where it went": this month's spending split by category
-    public ObservableCollection<ShareRow> SpendRows { get; } = [];
-    [ObservableProperty] private IChart? _spendChart;
-    [ObservableProperty] private bool _hasSpending;
-
     [RelayCommand] private Task OpenPlanAsync() => nav.GoToAsync("plan");
-    [RelayCommand] private Task OpenYearAsync() => nav.GoToAsync("year");
+    [RelayCommand] private Task OpenStatsAsync() => nav.GoToAsync("stats");
+
+    /// <summary>Tapping a category: what happened to its expenses, who did it and when.</summary>
+    [RelayCommand]
+    private Task OpenCategoryHistoryAsync(CategoryRow row)
+    {
+        State.HistoryCategory = (row.CategoryId, row.Name);
+        return nav.GoToAsync("category-history");
+    }
     [RelayCommand] private Task OpenSavingsAsync() => nav.GoToAsync("//main/savings");
 
-    /// <summary>"+" on a category: opens the Expenses tab with a new expense in that category, dated in the month on screen.</summary>
+    /// <summary>
+    /// "+": opens the Expenses tab with a new expense dated in the month on screen; from a category row's "+" it is
+    /// already in that category, from the floating button the category is picked as usual.
+    /// </summary>
     [RelayCommand]
-    private Task AddExpenseAsync(CategoryRow row)
+    private Task AddExpenseAsync(CategoryRow? row)
     {
         if (!CanEdit) return Task.CompletedTask;
-        State.QuickAddCategoryId = row.CategoryId;
+        (State.QuickAddExpense, State.QuickAddCategoryId) = (true, row?.CategoryId);
         return nav.GoToAsync("//main/expenses");
     }
 
@@ -60,13 +68,20 @@ public partial class DashboardViewModel(IBudgetsApi budgets, AppState state, INa
         var s = await budgets.GetSummaryAsync(BudgetId, State.Month, ct);
         var cur = budget.Currency;
         NetText = CurrencyText.Format(s.NetLeft, cur);
-        NetCaption = s.NetLeft < 0 ? "More went out than came in this month" : "Left this month (income − spent − saved)";
-        IncomeText = $"{s.TotalIncome:N2}";
-        PlannedText = $"{s.TotalPlanned:N2}";
-        SpentText = $"{s.TotalSpent:N2}";
-        SavedText = $"{s.TotalSaved:N2}";
-        HasOverspend = s.TotalOverspend > 0;
-        OverText = $"Over plan by {CurrencyText.Format(s.TotalOverspend, cur)} across categories";
+        var month = State.Month.ToString("MMMM", System.Globalization.CultureInfo.CurrentCulture);
+        NetCaption = s.NetLeft < 0 ? $"More went out than came in, {month}" : $"Left to spend in {month}";
+        NetFormulaText = $"{s.TotalIncome:N2} income − {s.TotalSpent:N2} spent − {s.TotalSaved:N2} saved";
+        IncomeText = CurrencyText.Format(s.TotalIncome, cur);
+        PlannedText = CurrencyText.Format(s.TotalPlanned, cur);
+        SpentText = CurrencyText.Format(s.TotalSpent, cur);
+        SavedText = CurrencyText.Format(s.TotalSaved, cur);
+
+        var streams = s.IncomeStreams.Count(i => i.Currency == cur && i.Amount > 0);
+        var planned = s.Categories.Count(c => c.Planned > 0);
+        IncomeHint = streams switch { 0 => "Nothing received yet", 1 => "From 1 income stream", _ => $"From {streams} income streams" };
+        PlannedHint = planned == 0 ? "No plan set yet" : $"Budget for {planned} {(planned == 1 ? "category" : "categories")}";
+        SpentHint = s.TotalPlanned > 0 ? $"{s.TotalSpent / s.TotalPlanned * 100:0}% of the plan" : "Nothing planned to compare";
+        SavedHint = s.TotalIncome > 0 ? $"{s.TotalSaved / s.TotalIncome * 100:0}% of income" : "Moved to savings pots";
 
         // Income or savings in other currencies: shown under the main figure as "Also left: 300.00 USD".
         var others = s.Totals.Where(t => t.Currency != cur).ToList();
@@ -79,39 +94,5 @@ public partial class DashboardViewModel(IBudgetsApi budgets, AppState state, INa
         HasRows = Rows.Count > 0;
         HasStreams = Streams.Count > 0;
         HasSavings = Savings.Count > 0;
-
-        _summary = s;
-        BuildSpendBreakdown(s.Categories, cur);
-    }
-
-    private MonthSummaryDto? _summary;
-
-    public override Task OnAppearingAsync()
-    {
-        ChartTheme.Subscribe(this, () =>
-        {
-            if (_summary is { } s) BuildSpendBreakdown(s.Categories, s.Currency);
-        });
-        return base.OnAppearingAsync();
-    }
-
-    /// <summary>
-    /// The split bar and its legend. Categories with their own colour get their own segment; the rest are merged into one
-    /// neutral "other" segment, but still listed by name below the bar.
-    /// </summary>
-    private void BuildSpendBreakdown(IReadOnlyList<CategorySummaryDto> categories, string currency)
-    {
-        var colors = new CategoryColors(categories.Select(c => (c.CategoryId, c.Name)));
-        var spent = categories.Where(c => c.Spent > 0).OrderByDescending(c => c.Spent).ToList();
-        var total = spent.Sum(c => c.Spent);
-
-        var segments = spent.Where(c => colors.HasOwnColor(c.CategoryId)).Select(c => new ShareSegment(c.Spent, colors.For(c.CategoryId))).ToList();
-        var other = spent.Where(c => !colors.HasOwnColor(c.CategoryId)).Sum(c => c.Spent);
-        if (other > 0) segments.Add(new ShareSegment(other, ChartPalette.Other));
-
-        SpendChart = new ShareBarChart(segments);
-        SpendRows.ReplaceWith(spent.Select(c => new ShareRow(
-            c.Name, colors.For(c.CategoryId), CurrencyText.Format(c.Spent, currency), $"{c.Spent / total * 100:0}%")));
-        HasSpending = spent.Count > 0;
     }
 }

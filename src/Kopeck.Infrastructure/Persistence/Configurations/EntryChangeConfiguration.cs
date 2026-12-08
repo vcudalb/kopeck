@@ -14,6 +14,9 @@ internal sealed class EntryChangeConfiguration : IEntityTypeConfiguration<EntryC
         // Kept when the entry is deleted; goes with the budget.
         e.BelongsToBudget();
         e.HasIndex(x => new { x.BudgetId, x.EntryId, x.At });
+        // a category's (stream's, pot's) history; no foreign key, so the history outlives a deleted category
+        e.HasIndex(x => new { x.BudgetId, x.ParentId, x.At });
+        e.HasIndex(x => new { x.BudgetId, x.PreviousParentId });
         e.Property(x => x.ByName).HasMaxLength(DomainRules.MaxNameLength);
         // The changed fields as a small JSON array: [{"Field":"Amount","Old":"20.00","New":"25.00"}]
         e.Property(x => x.Changes).HasConversion(

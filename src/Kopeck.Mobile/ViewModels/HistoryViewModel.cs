@@ -40,22 +40,11 @@ public partial class HistoryViewModel(IExpensesApi expenses, AppState state, IDi
         };
         var lines = change.Action switch
         {
-            EntryAction.Updated => change.Changes.Select(c => $"{c.Field}: {Show(c.Field, c.Old)} → {Show(c.Field, c.New)}"),
+            EntryAction.Updated => HistoryText.ChangeLines(change.Changes, Currency),
             EntryAction.Created when change.Changes.Count == 0 => ["Added before history was kept, so the values aren't known."],
-            EntryAction.Created => change.Changes.Select(c => $"{c.Field}: {Show(c.Field, c.New)}"),
-            _ => change.Changes.Select(c => $"{c.Field}: {Show(c.Field, c.Old)}"),
+            EntryAction.Created => change.Changes.Select(c => $"{c.Field}: {HistoryText.Show(c.Field, c.New, Currency)}"),
+            _ => change.Changes.Select(c => $"{c.Field}: {HistoryText.Show(c.Field, c.Old, Currency)}"),
         };
         return new HistoryItem(heading, "by " + AuditText.By(change.By, change.At), string.Join("\n", lines), accent);
-    }
-
-    /// <summary>History values are stored as plain text (yyyy-MM-dd, 20.00); show them the way the rest of the app does.</summary>
-    private string Show(string field, string? value)
-    {
-        if (string.IsNullOrEmpty(value)) return "—";
-        if (field == "Date" && DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d))
-            return d.ToString("d MMM yyyy", CultureInfo.CurrentCulture);
-        if (field == "Amount" && decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount))
-            return CurrencyText.Format(amount, Currency);
-        return value;
     }
 }

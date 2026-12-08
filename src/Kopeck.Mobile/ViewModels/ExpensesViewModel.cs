@@ -99,15 +99,19 @@ public partial class ExpensesViewModel(
         OpenQuickAdd();
     }
 
-    /// <summary>Coming from the Overview's "+" on a category: open a new expense in it (the month is already the one on screen).</summary>
+    /// <summary>
+    /// Coming from one of the Overview's "+" buttons: open a new expense (the month is already the one on screen),
+    /// in the tapped category when it came from a category row.
+    /// </summary>
     private void OpenQuickAdd()
     {
-        if (State.QuickAddCategoryId is not { } id) return;
-        State.QuickAddCategoryId = null;
-        if (!CanEdit || Categories.FirstOrDefault(c => c.Id == id) is not { } category) return;
+        if (!State.QuickAddExpense) return;
+        var id = State.QuickAddCategoryId;
+        (State.QuickAddExpense, State.QuickAddCategoryId) = (false, null);
+        if (!CanEdit) return;
         ClearForm();
         Error = "";
-        SelectedCategory = category;
+        if (Categories.FirstOrDefault(c => c.Id == id) is { } category) SelectedCategory = category;
         IsFormOpen = true;
     }
 }

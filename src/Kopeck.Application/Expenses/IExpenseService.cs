@@ -9,5 +9,6 @@ public interface IExpenseService
     Task<Result<ExpenseDto>> CreateAsync(Guid budgetId, ExpenseRequest request, CancellationToken ct);
     Task<Result<ExpenseDto>> UpdateAsync(Guid budgetId, Guid expenseId, ExpenseRequest request, CancellationToken ct);
     Task<Result<IReadOnlyList<EntryChangeDto>>> HistoryAsync(Guid budgetId, Guid expenseId, CancellationToken ct);
+    Task<Result<IReadOnlyList<CategoryChangeDto>>> CategoryHistoryAsync(Guid budgetId, Guid categoryId, CancellationToken ct);
     Task<Result> DeleteAsync(Guid budgetId, Guid expenseId, CancellationToken ct);
 }

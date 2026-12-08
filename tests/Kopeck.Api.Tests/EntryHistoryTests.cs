@@ -88,6 +88,48 @@ public class EntryHistoryTests : IClassFixture<ApiFactory>
         Assert.NotEqual(default, entry.CreatedAt);
     }
 
+    [Fact]
+    public async Task Category_history_lists_its_expenses_newest_first_including_moves_and_deletes()
+    {
+        var owner = await SignInAsync("cat-hist-owner@test.dev", "Olga");
+        var viewer = await SignInAsync("cat-hist-viewer@test.dev", "Vic");
+        var b = await Ok<BudgetDto>(await owner.PostAsJsonAsync("/api/budgets", new BudgetRequest("Home", "EUR"), Json.Options));
+        var other = await Ok<BudgetDto>(await owner.PostAsJsonAsync("/api/budgets", new BudgetRequest("Other", "EUR"), Json.Options));
+        var api = $"/api/budgets/{b.Id}";
+        (await owner.PostAsJsonAsync($"{api}/shares", new ShareRequest("cat-hist-viewer@test.dev", ShareRole.Viewer), Json.Options)).EnsureSuccessStatusCode();
+        var fuel = await Ok<CategoryDto>(await owner.PostAsJsonAsync($"{api}/categories", new CategoryRequest("Fuel", null), Json.Options));
+        var food = await Ok<CategoryDto>(await owner.PostAsJsonAsync($"{api}/categories", new CategoryRequest("Food", null), Json.Options));
+
+        var tank = await Ok<ExpenseDto>(await owner.PostAsJsonAsync($"{api}/expenses", new ExpenseRequest(fuel.Id, new(2026, 12, 1), 50, "Tank"), Json.Options));
+        var snack = await Ok<ExpenseDto>(await owner.PostAsJsonAsync($"{api}/expenses", new ExpenseRequest(fuel.Id, new(2026, 12, 2), 4.5m, null), Json.Options));
+        await Ok<ExpenseDto>(await owner.PostAsJsonAsync($"{api}/expenses", new ExpenseRequest(food.Id, new(2026, 12, 2), 30, null), Json.Options));
+        await Task.Delay(20);
+        await Ok<ExpenseDto>(await owner.PutAsJsonAsync($"{api}/expenses/{tank.Id}", new ExpenseRequest(fuel.Id, new(2026, 12, 1), 55, "Tank"), Json.Options));
+        await Task.Delay(20);
+        await Ok<ExpenseDto>(await owner.PutAsJsonAsync($"{api}/expenses/{snack.Id}", new ExpenseRequest(food.Id, new(2026, 12, 2), 4.5m, null), Json.Options));
+        await Task.Delay(20);
+        (await owner.DeleteAsync($"{api}/expenses/{tank.Id}")).EnsureSuccessStatusCode();
+
+        var fuelHistory = await Ok<List<CategoryChangeDto>>(await viewer.GetAsync($"{api}/categories/{fuel.Id}/history"));
+        Assert.Equal(
+            [(tank.Id, EntryAction.Deleted), (snack.Id, EntryAction.Updated), (tank.Id, EntryAction.Updated), (snack.Id, EntryAction.Created), (tank.Id, EntryAction.Created)],
+            fuelHistory.Select(h => (h.ExpenseId, h.Action)));
+        Assert.All(fuelHistory, h => Assert.Equal("Olga", h.By));
+
+        // a deleted expense is described by its last values; the edit shows what changed
+        Assert.Equal((55m, new DateOnly(2026, 12, 1), "Tank"), (fuelHistory[0].Amount, fuelHistory[0].Date, fuelHistory[0].Note));
+        Assert.Contains(new FieldChangeDto("Category", "Fuel", "Food"), fuelHistory[1].Changes);
+        Assert.Equal([new FieldChangeDto("Amount", "50.00", "55.00")], fuelHistory[2].Changes);
+
+        // the moved expense shows in its new category too, after that category's own expense
+        var foodHistory = await Ok<List<CategoryChangeDto>>(await owner.GetAsync($"{api}/categories/{food.Id}/history"));
+        Assert.Equal([EntryAction.Updated, EntryAction.Created], foodHistory.Select(h => h.Action));
+        Assert.Equal(snack.Id, foodHistory[0].ExpenseId);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"/api/budgets/{other.Id}/categories/{fuel.Id}/history")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"{api}/categories/{Guid.NewGuid()}/history")).StatusCode);
+    }
+
     private async Task<HttpClient> SignInAsync(string email, string name)
     {
         var c = _f.CreateClient();

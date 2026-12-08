@@ -57,7 +57,7 @@ public sealed class IncomeService(IKopeckDbContext db, EntryAudit audit) : IInco
 
         var income = new Income(budgetId, stream.Id, request.Date, request.Amount, request.Note);
         db.Incomes.Add(income);
-        audit.Created(income, budgetId, EntryKind.Income, income.Id, Values(income, stream.Name));
+        audit.Created(income, budgetId, EntryKind.Income, income.Id, stream.Id, Values(income, stream.Name));
         await db.SaveChangesAsync(ct);
         return income.ToDto(stream);
     }
@@ -67,7 +67,7 @@ public sealed class IncomeService(IKopeckDbContext db, EntryAudit audit) : IInco
         var income = await db.Incomes.InBudget(budgetId).Include(i => i.Stream).FirstOrDefaultAsync(i => i.Id == incomeId, ct);
         if (income is null) return Error.NotFound;
 
-        audit.Deleted(budgetId, EntryKind.Income, income.Id, Values(income, income.Stream!.Name));
+        audit.Deleted(budgetId, EntryKind.Income, income.Id, income.StreamId, Values(income, income.Stream!.Name));
         db.Incomes.Remove(income);
         await db.SaveChangesAsync(ct);
         return Result.Success;
